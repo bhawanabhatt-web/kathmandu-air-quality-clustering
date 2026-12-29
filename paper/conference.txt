@@ -1,0 +1,255 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath}
+\usepackage[authoryear,round]{natbib}
+\title{Comparative Clustering of PM2.5 and PM10 Pollution Patterns\\A Synthetic Study Designed for Kathmandu Valley, Nepal}
+\author{\IEEEauthorblockN{Bhawana Kumari Bhatta}
+\IEEEauthorblockA{Softwarica College of IT and E-Commerce\\Kathmandu, Nepal}
+\and\IEEEauthorblockN{Shrawan Thakur}
+\IEEEauthorblockA{Supervisor\\Softwarica College of IT and E-Commerce\\Kathmandu, Nepal}}
+\begin{document}
+\maketitle
+\begin{abstract}
+This simulation tests a workflow for comparing K-Means, DBSCAN and Ward agglomerative clustering before applying it to particulate measurements from Kathmandu Valley. A seeded generator produced 6436 paired hourly readings and 288 eligible station-days at three fictional sites. Using standardised daily concentrations, K-Means achieved the highest silhouette score of 0.579, while Ward achieved the lowest Davies--Bouldin index of 0.637. DBSCAN returned two groups and left four station-days unassigned. The simulated weather and hourly records illustrate how to profile cluster associations and identify peak times. All values are synthetic and provide no empirical estimates for Kathmandu Valley.
+\end{abstract}
+\begin{IEEEkeywords}
+particulate matter, synthetic data, unsupervised learning, air quality, Kathmandu Valley
+\end{IEEEkeywords}
+\section{Introduction}
+Seasonal averages describe broad differences in particulate concentrations. Daily and hourly records can reveal distinct pollution patterns and the timing of peaks. This study uses simulated monitoring records to test an analysis workflow intended for Kathmandu Valley.
+
+\subsection{Problem Statement and Aim}
+Air-quality agencies need to know when elevated particulate concentrations recur, whether they appear at several monitoring sites together and whether they coincide with identifiable weather conditions. A monthly average can obscure a short, intense episode and can also conceal differences between locations. A single daily average can similarly hide a difference between a day with sustained pollution and one with a short morning peak. This matters for a study intended to inform public alerts and monitoring schedules. The appropriate measurement interval depends on the decision being considered.
+
+Fine particles are included in the mass measured as PM10. The two values therefore tend to be related, while differences in their relative magnitudes can distinguish different concentration profiles. A site-day with moderate PM2.5 and high PM10 may have a substantially larger coarse contribution than another day with higher PM2.5 and lower PM10. The comparison in this paper preserves both measurements so that such profiles can be examined in original concentration units. Independent source evidence is required before assigning a physical emission source to a group.
+
+The aim is to develop and test a reproducible clustering workflow for joint PM2.5 and PM10 patterns, with seasonal, hourly and meteorological interpretation relevant to a future Kathmandu Valley study. The available experiment is a simulation using fictional sites. It demonstrates how an analysis could work when government records are acquired and validated. The synthetic values are neither exposure estimates nor estimates of government monitoring-station performance.
+\subsection{Research Objectives}
+\begin{enumerate}
+\item Generate and quality-screen hourly PM2.5 and PM10 data, and construct paired daily concentrations for three simulated monitoring sites.
+\item Apply K-Means, DBSCAN and Ward agglomerative clustering to the same daily features, and compare the groups using the Silhouette Score, Davies--Bouldin Index and the share of station-days assigned to clusters.
+\item Characterise seasonal, hourly, site and weather variation in the simulated pollution records, and explain how those analyses could guide monitoring and public alerts once validated with field observations.
+\end{enumerate}
+\section{Related Work}
+Aryal et al.\ found seasonal variation in PM10 and in the agreement between Kathmandu Valley sites \citep{aryal}. Panday and Prinn documented dry-season morning and evening peaks and examined valley circulation \citep{panday}. Becker et al.\ assessed Kathmandu PM2.5 variability from diurnal to multi-year scales and compared surface observations with satellite and reanalysis products \citep{becker}. Telee et al.\ used K-Means to identify monthly profiles from particulate and weather data \citep{telee}. Su et al.\ clustered pollution episode trajectories in Taiwan and then examined associated weather \citep{su}. The present pilot compares three methods on common daily observations, forms groups using pollution alone, and uses the hourly records separately to describe peak timing.
+
+\subsection{What the Prior Studies Establish}
+The historical PM10 work by \citet{aryal} is particularly relevant to the spatial question. Agreement between stations can change across seasons. A pooled station average may therefore describe weakly comparable records, particularly if sites provide observations on different days. The present design makes the comparison unit explicit by recording both site identifiers and local dates. An observational extension can use common-day subsets to compare stations while reporting how many observations that restriction removes.
+
+The field observations of \citet{panday} support investigating the nighttime, morning and evening cycle separately from daily clustering. Atmospheric circulation in a valley can change the timing and persistence of a peak. A station-day feature vector containing only two means cannot locate the hour at which the maximum occurred. Retaining the hourly data is therefore an analytical requirement for the question about peak timing. It also makes it possible to distinguish between one-hour anomalies and a sustained increase when future records are sufficiently complete.
+
+\citet{becker} compared particulate variability across measurement and modelling products. Their work motivates documenting the spatial scale of meteorological inputs. An airport record represents a particular location and elevation, while a reanalysis product represents a broader grid cell. Either can be useful for regional conditions, but station-level differences in wind or precipitation require evidence at an appropriate spatial scale. In the pilot, the weather is shared by design, so attention is directed to date-level contrasts.
+
+The closest comparator is \citet{telee}, who used monthly pollution and weather information in K-Means. The present design uses paired daily particulate concentrations and evaluates meteorology after labelling the pollution observations. This reduces the circularity of describing groups as rainy or dry when rainfall itself was used to assign the groups. It also follows the general logic of \citet{su}, who first grouped pollution episode trajectories and then examined the associated weather. The daily comparison and hourly branch address distinct questions, so their results are reported at their original resolutions.
+\section{Synthetic Data and Methods}
+\subsection{Data Generation}
+The generator uses seed 34123 and four dates per month in 2023 and 2024 at three fictional sites. All dates use Nepal local time. Seasons are winter (December--February), pre-monsoon (March--May), monsoon (June--September) and post-monsoon (October--November). Each date draws a latent pollution profile using season-dependent probabilities. The generator adds shared daily variation, site offsets and measurement noise. It constructs PM10 by adding a positive coarse component to PM2.5. Peaks are imposed around 08:00 and 19:00, and every station-hour has a 6\% probability of removal. Both daily PM means use the same valid hours, and a station-day requires at least 18 paired hours. Temperature, relative humidity, precipitation, wind speed and direction are simulated at date level and shared by the three sites.
+\subsection{Data Dictionary and Experimental Sampling}
+The hourly table records a calendar date, Nepal local hour, site identifier, season, PM2.5 and PM10. The daily table adds the number of retained paired hours, two daily means and five date-level weather fields. Temperature is expressed in degrees Celsius, relative humidity as a percentage, precipitation in millimetres per day, wind speed in metres per second and wind direction in degrees. Particulate measurements are expressed in micrograms per cubic metre. The simulator also assigns a latent profile for each date. That value identifies which generating conditions were applied and is excluded from model features.
+
+Four sample dates in each month give 96 scheduled dates across the two years. With three sites, this produces 288 possible station-days and 6912 possible site-hours. Sampling a spread of calendar months gives data in all four defined seasons. The dates are deliberately spaced, which means the simulation cannot support conclusions about how many consecutive days an episode lasts. The repeated site measurements on a date share the latent profile and some random variability, so a row from one site is not independent of rows from the other sites on that date.
+
+The generator increases the probability of a lower-concentration, humid profile during monsoon months. It makes a higher-fine-particle profile more likely during the colder season and assigns relatively high coarse concentrations to another profile. The simulated values within these profiles overlap because site offsets and noise are added. Seasonal probabilities and hourly peaks are assumptions used to create a test case. Their appearance in the results demonstrates the behaviour of the workflow under those assumptions. It cannot establish that observed Valley pollution has the same frequency, magnitude or timing.
+
+\subsection{Quality Controls and Missing Measurements}
+The simulated missingness mechanism removes both pollutant readings at an hour together. This makes the two mean concentrations directly comparable. A future data import should parse the station and timestamp keys, convert to a common clock standard, verify the reported measurement interval and units, and inspect duplicate rows. Concentration values flagged as invalid by an agency and encoded missing values should be excluded from the averaging window. Any conflict between duplicate measurements should be resolved with the instrument or quality metadata. Treating a missing pollutant reading as a concentration of zero would bias the station-day mean.
+
+The pilot retains a station-day when at least 18 of 24 paired readings are available. This threshold gives a clear eligibility rule that can be varied in sensitivity analyses. A station-day with 18 observations can still miss the hours when pollution is highest. When using measured data, the study should therefore report completeness by station, season and hour, and repeat the analysis at a stricter threshold. Long outages should be carried through to the availability report. Interpolating across an outage can remove peaks and artificially tighten a cluster.
+
+The generator ensures positive particulate values and physically orders PM10 above PM2.5. Observational instruments may violate that ordering because of calibration issues, uncertainty, time mismatches or data processing. Such cases should be flagged and investigated before deriving coarse PM. Plausible high readings should be retained unless there is a documented problem. An automatic rule that deletes extreme concentrations could erase the episodes the study is designed to identify.
+\subsection{Preprocessing and Feature Selection}
+Fig.~\ref{fig:method} shows how the hourly records feed two analyses. Each daily clustering observation represents one site and date. The two features are mean PM2.5 and PM10 concentrations computed over the same retained hours. Each feature is standardised as $z=(x-\mu)/\sigma$, using the mean $\mu$ and population-form standard deviation $\sigma$ of the eligible observations. This keeps differences in the two concentration spreads from dominating Euclidean distances. Site, season and weather are retained for profiling after fitting. The original paired hourly readings remain available for a separate local-time analysis.
+
+\begin{figure}[t]
+\centering
+\setlength{\fboxsep}{4pt}
+\begin{tabular}{@{}c@{\hspace{.03\columnwidth}}c@{}}
+\multicolumn{2}{c}{\fbox{\parbox{.82\columnwidth}{\centering\footnotesize Generate synthetic hourly PM2.5 and PM10\\and daily meteorological variables}}}\\[2pt]
+\multicolumn{2}{c}{$\downarrow$}\\[2pt]
+\multicolumn{2}{c}{\fbox{\parbox{.82\columnwidth}{\centering\footnotesize Retain paired hours and group by site and Nepal date}}}\\[2pt]
+$\downarrow$ & $\downarrow$\\[2pt]
+\fbox{\parbox{.40\columnwidth}{\centering\footnotesize Daily branch\\Require at least 18 paired hours, compute means and standardise both PM features}}
+&
+\fbox{\parbox{.40\columnwidth}{\centering\footnotesize Hourly branch\\Keep paired readings and summarise concentrations by Nepal local hour}}
+\\[2pt]
+$\downarrow$ & \\
+\fbox{\parbox{.40\columnwidth}{\centering\footnotesize Fit K-Means, DBSCAN and Ward linkage}} & \\
+$\downarrow$ & \\
+\fbox{\parbox{.40\columnwidth}{\centering\footnotesize Compare scores and coverage. Profile clusters by season and weather.}} & \\
+$\downarrow$ & $\downarrow$\\[2pt]
+\multicolumn{2}{c}{\fbox{\parbox{.82\columnwidth}{\centering\footnotesize Interpret daily profiles and hourly peaks, and describe how field validation could inform policy}}}
+\end{tabular}
+\caption{Methodology for the synthetic pollution-pattern study.}
+\label{fig:method}
+\end{figure}
+
+\subsection{Clustering Algorithms and Rationale}
+\subsubsection{K-Means}
+K-Means assigns each station-day to the nearest centroid and then updates each centroid to the mean of its assigned observations \citep{lloyd}. This cycle reduces the within-cluster sum of squared Euclidean distances. Three clusters were specified to reflect the three profiles built into the simulation. The algorithm used 20 random initialisations with at most 100 iterations per run. The fit with the smallest within-cluster sum of squares was retained. K-Means provides a baseline with an interpretable centre for each pollution group. Its squared-distance objective favours compact groups, and every observation receives a label, including observations distant from all centres.
+
+\subsubsection{DBSCAN}
+DBSCAN uses local density to find groups \citep{ester}. A station-day is a core point if at least six observations, including itself, lie within a Euclidean radius of $\varepsilon=0.35$ in the standardised feature space. Connected core points form groups, and nearby non-core points can join them as border points. Remaining observations are labelled noise. DBSCAN was included to test whether visible concentrations of station-days emerge without prescribing the number of groups and to flag observations in sparse regions. Its results depend on the chosen radius and minimum neighbourhood size, especially when groups have different densities. A noise label alone establishes neither a measurement error nor an unusually high pollution episode.
+
+\subsubsection{Ward Agglomerative Clustering}
+Ward clustering starts with each station-day in its own group and repeatedly merges the pair that produces the smallest increase in within-group sum of squares \citep{ward}. The resulting hierarchy was cut at three groups. Ward was included to examine how observations combine at different levels and to compare a hierarchical, minimum-variance partition with the K-Means centroid updates. Ward needs no random initialisation. Its greedy merges cannot be reversed, and its variance criterion favours compact groups.
+
+\subsection{Evaluation and Interpretation}
+The three algorithms used the same scaled daily observations. The settings were fixed for this demonstration. The Silhouette Score compares each scored observation's average distance to its own group with its average distance to the nearest alternative group. Higher values indicate stronger separation \citep{sil}. The Davies--Bouldin Index measures cluster scatter relative to separation between cluster centres, with lower values preferred \citep{db}. DBSCAN noise was excluded from its scores and counted in the reported coverage. K-Means and Ward were also rescored on the same DBSCAN-retained rows using their original labels.
+
+Ward profiles were ordered by mean PM10. Ward was refitted with separate scaling for 2023 and 2024 to check whether the same concentration contrasts recur. The paper reports pooled local-hour summaries and descriptive weather comparisons. Sites share the same simulated weather on a date. No directions are inferred from the generated wind direction, and the demonstration uses site identifiers for grouping rather than reporting site-specific effects.
+\subsection{Implementation and Saved-Model Demonstration}
+The experiment was implemented in JavaScript for Node.js. Generation, station-day aggregation, Euclidean distance, clustering and evaluation are defined as separate operations. The fit routine returns the label for every station-day. It also retains the matched date and site identifiers for interpretation. The pipeline fits on the daily means after scaling and reports concentrations in original units in the results tables. With only two numerical inputs, dimensionality reduction would make the profiles harder to communicate and was unnecessary for this sample size.
+
+The save-and-reload check persisted the fitted Ward partition as a JSON object containing a schema version, the algorithm name, the chosen group count, and labelled station-day records. The reloaded object was checked for deep equality against the saved object. A lookup by Nepal date and site number retrieved the stored cluster and concentrations. For site 1 on 3 January 2023, the restored row contained raw Ward label 0, PM2.5 of 65.40 and PM10 of 110.03 micrograms per cubic metre. The raw algorithm label and the display profile number can differ because display profiles are ordered by mean PM10.
+
+A read-only command-line interface for the saved partition uses a date and site number as inputs and returns the fitted record. The following JavaScript illustrates the lookup from the saved artifact.
+
+\begin{verbatim}
+const fs = require('node:fs');
+const [date, site] = process.argv.slice(2);
+const model = JSON.parse(
+  fs.readFileSync('trained_model.json', 'utf8')
+);
+const row = model.labels.find(record =>
+  record.date === date &&
+  record.site === Number(site)
+);
+console.log(JSON.stringify(row ?? null));
+\end{verbatim}
+
+This interface supports inspection of observations included in the fitted partition. Standard Ward and DBSCAN describe the fitted sample, and their stored labels do not define a general prediction rule for incoming observations. A future operational interface could expose a separately validated nearest-centroid assignment for K-Means, using the saved scaling means, standard deviations, centroids and feature order. Such an assignment would need a way to flag new cases far from the fit population.
+
+\subsection{Evaluation Design and Sensitivity Analysis}
+The pooled model comparison describes structure within the generated dataset. The separate calendar-year fits test recurrence under simulations with different realised samples. They are descriptive refits and do not estimate out-of-sample classification accuracy. For measured data, date-block resampling would better preserve dependence between stations and successive dates. Related station-days must remain together across any split. A case that appears at one site and is held out while the same date is retained at two other sites would otherwise provide a misleading test of independence.
+
+The main DBSCAN comparison fixes the radius at 0.35. To see whether that example conceals a different structure, the radius was also varied over 0.20, 0.25, 0.30, 0.35 and 0.40 while holding the minimum neighbourhood count at six. Candidate solutions were compared on their retained fraction as well as their silhouette and Davies--Bouldin scores. These values are a small sensitivity grid on the pooled sample. They illustrate a decision trade-off and do not constitute a validation procedure for hyperparameter selection. An observational study can prespecify minimum coverage and minimum group size before scoring to discourage solutions that discard large numbers of hard-to-classify observations.
+\section{Results}
+The 6436 retained paired station-hours produced 288 eligible station-days. K-Means had the highest silhouette and Ward the lowest Davies--Bouldin index, including on common rows. DBSCAN retained 284 station-days (98.6\%) and returned two groups.
+\begin{table}[t]\centering
+\caption{Internal evaluation on synthetic data. Common rows are the DBSCAN-retained subset.}
+\begin{tabular}{lrrrr}\hline
+Method & Groups & Rows & Silhouette & DB index\\\hline
+K-Means & 3 & 288 & 0.58 & 0.69 \\
+Ward & 3 & 288 & 0.57 & 0.64 \\
+DBSCAN & 2 & 284 & 0.37 & 0.88 \\
+K-Means common & 3 & 284 & 0.59 & 0.67 \\
+Ward common & 3 & 284 & 0.58 & 0.62 \\
+\end{tabular}\end{table}
+
+Ward's first profile had the lowest mean PM, the highest humidity and the most precipitation. Its second profile had the highest mean PM2.5, the lowest temperature and the weakest wind. The third profile had the highest mean PM10 and the largest gap between mean PM10 and PM2.5. Both annual refits preserved the ordering by PM10 and the identity of the highest-PM2.5 profile. The third profile's mean PM10 was 148.2 and 148.7~$\mu$g/m$^3$ in the separate annual fits.
+\begin{table}[t]\centering\small
+\caption{Ward profile means. PM in $\mu$g/m$^3$, temperature in $^\circ$C, RH in percent, rain in mm/day and wind in m/s.}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rrrrrrrr}\hline
+ID & $n$ & PM2.5 & PM10 & Temp. & RH & Rain & Wind\\\hline
+1 & 130 & 26.56 & 48.49 & 23.61 & 78.83 & 4.95 & 2.63 \\
+2 & 74 & 64.68 & 104.92 & 13.93 & 59.26 & 1.61 & 1.07 \\
+3 & 84 & 48.50 & 148.53 & 21.99 & 48.59 & 2.09 & 2.01 \\
+\end{tabular}\end{table}
+
+Profile 1 represented 70 of 96 monsoon station-days, and profile 3 represented 39 of 72 pre-monsoon station-days. Pooled hourly mean PM2.5 was 49.7 at 08:00, 40.4 at 14:00 and 46.9 at 19:00. These differences show the effect of the imposed peak functions.
+\begin{table}[t]\centering
+\caption{Synthetic station-day counts by season and Ward profile.}
+\begin{tabular}{lrrrr}\hline
+Profile & Winter & Pre-monsoon & Monsoon & Post-monsoon\\\hline
+1 & 18 & 18 & 70 & 24 \\
+2 & 27 & 15 & 17 & 15 \\
+3 & 27 & 39 & 9 & 9 \\
+\end{tabular}\end{table}
+\subsection{Coverage and Parameter Sensitivity}
+The retained hourly sample represents 93.1\% of the 6912 scheduled site-hours. All 288 station-days met the 18-hour threshold in this realisation. Therefore, the reported cluster coverage reflects the models' assignment rules. The sample does not test how an aggregation threshold behaves during a season-long outage. An analysis of measured records should present the full station-by-month availability matrix and distinguish time slots with no record from time slots with a record rejected by quality controls.
+
+Table~\ref{tab:grid} shows how the DBSCAN radius affects the balance between coverage and separation. At 0.20 the method found four groups and left 27 observations unassigned. The silhouette improved relative to 0.35 on the subset it retained, while coverage fell to 90.6\%. At 0.40 it retained two additional station-days relative to 0.35, but the Davies--Bouldin index increased. Under the reported settings, a small change in radius could materially change how the output is interpreted. The score differences compare subsets of different size, so they must be read together with coverage and group counts.
+
+\begin{table}[t]
+\centering
+\caption{DBSCAN radius sensitivity on pooled synthetic station-days.}
+\label{tab:grid}
+\begin{tabular}{rrrrr}\hline
+Radius & Groups & Retained & Silhouette & DB index\\\hline
+0.20 & 4 & 261 & 0.462 & 0.552\\
+0.25 & 2 & 278 & 0.377 & 0.842\\
+0.30 & 2 & 282 & 0.368 & 0.877\\
+0.35 & 2 & 284 & 0.370 & 0.876\\
+0.40 & 2 & 286 & 0.366 & 0.898\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Interpretation of Concentration Profiles}
+Fig.~\ref{fig:pmprofiles} visualises the Ward profiles using their original concentration units. Profile 2's mean PM2.5 is higher than profile 3's even though profile 3 has the greater total PM10. This ordering shows why separate treatment of the two PM fractions is useful. Labelling patterns exclusively by the fine fraction would give a different ranking from labelling them by total PM10. Mean values describe the cluster centres in concentration terms. For acquired field observations, report the medians and interquartile ranges as well, because a centre alone can conceal overlap or heavy tails.
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\setlength{\unitlength}{0.85pt}
+\begin{picture}(250,111)
+\put(47,16){\line(1,0){157}}
+\put(47,16){\line(0,1){80}}
+\put(46,4){\makebox(0,0){0}}
+\put(96,4){\makebox(0,0){50}}
+\put(146,4){\makebox(0,0){100}}
+\put(196,4){\makebox(0,0){150}}
+\put(1,83){\makebox(41,0)[r]{Profile 1}}
+\put(1,57){\makebox(41,0)[r]{Profile 2}}
+\put(1,31){\makebox(41,0)[r]{Profile 3}}
+\put(47,85){\rule{22.58pt}{4pt}}
+\put(47,76){\framebox(48.49,5){}}
+\put(47,59){\rule{54.97pt}{4pt}}
+\put(47,50){\framebox(104.92,5){}}
+\put(47,33){\rule{41.22pt}{4pt}}
+\put(47,24){\framebox(148.53,5){}}
+\put(47,104){\rule{9pt}{4pt}}
+\put(60,106){\makebox(0,0)[l]{PM2.5}}
+\put(115,104){\framebox(11,5){}}
+\put(131,106){\makebox(0,0)[l]{PM10}}
+\end{picture}
+\caption{Mean synthetic concentrations by Ward profile in $\mu$g/m$^3$.}
+\label{fig:pmprofiles}
+\end{figure}
+
+Seasonal denominators differ because the season definitions span different numbers of months. The monsoon includes four months and the post-monsoon includes two. Raw cluster counts should therefore be interpreted in relation to the total number of eligible station-days per season. Profile 1 appeared on about 73\% of monsoon station-days, whereas profile 3 appeared on about 54\% of pre-monsoon station-days. These proportions are consistent with the seasonal probabilities used by the generator. A valid field comparison would also need to rule out differential monitor availability as an explanation.
+\section{Discussion}
+The two internal metrics preferred different partitions. Ward's profiles are interpretable in original concentration units, while DBSCAN returned fewer groups under the selected density settings. The four unassigned days illustrate a flag for inspection. In field data, such days could reflect unusual pollution, instrument problems or sparse but valid observations. Parameter sensitivity, alternative completeness thresholds and date-block resampling are needed before drawing empirical conclusions.
+
+The simulated weather contrasts reflect associations built into the generator. An observational study should compare weather within season and site, account for shared daily weather and serial dependence, and use circular summaries or wind vectors for direction. Wind direction was generated for the data schema and is not interpreted here. Hourly field analyses should check whether missingness varies by local hour. Consecutive episode duration cannot be assessed with the sampled dates in this pilot.
+\subsection{Threats to Validity}
+Three features of the simulation affect interpretation. First, the generating mechanism deliberately produces structure in two dimensions. Real particulate observations may follow a continuous concentration gradient, in which case an algorithm can still partition the space and obtain a nonzero internal score. A plot of the feature space, profile overlap and agreement between independent time blocks should be considered alongside the metrics. If the data are better described by ordered bands than by distinct groups, that itself is useful information for an alerting application.
+
+Second, the weather associations are partly built into the latent profile. Shared rain and wind values across three fictional sites also make the effective number of weather observations smaller than the number of station-days. For empirical work, estimates should account for repeated observations on the same date and seasonal confounding. A direct comparison of rainy and dry days pooled across all months can reflect seasonal changes in emissions as well as weather differences. Comparisons within site and season, with uncertainty based on blocks of dates, would provide a stronger descriptive analysis. Wind direction also requires circular treatment because north can be represented by angles close to both zero and 360 degrees.
+
+Third, the generator uses imposed hourly peaks and draws dates independently. It omits festival periods, wildfire transport, changes in monitoring instruments and long shutdowns. The analysis cannot evaluate multi-day episode duration or unusual co-occurrences caused by specific events. Field deployment should therefore document unusual periods and monitor changes. Site results should include uncertainty and coverage per site. If one station represents a roadside site and another a residential site, their observed differences are relevant to those environments and should not automatically be extrapolated across the Valley.
+
+\subsection{Transfer to a Kathmandu Valley Dataset}
+The highest priority for the observational follow-up is acquiring paired PM2.5 and PM10 measurements at Kathmandu Valley monitoring locations. A station register should record station identifier, coordinates, elevation, instrument type, measurement interval, time zone and available quality flags. Mapping station identifiers across years should be based on that register. Other channels such as AQI should be stored separately because the experiment requires concentration values. For a daily-only pollution archive, the daily clustering and seasonal analysis can proceed at the resolution provided. The hourly branch needs measurements at that interval.
+
+Meteorology should be matched to the same date boundaries as the pollution aggregates. Local-hour diagrams should use a consistent Nepal clock. If a public weather product provides UTC days only, combining it with a Nepal-day pollution average silently shifts the physical averaging window. One solution is to aggregate hourly weather into Nepal days wherever the underlying product allows it. Another is to conduct the daily join on UTC dates and reserve Nepal local time for the separate hourly plots. The choice should be declared before interpreting day-level associations.
+
+For the first field evaluation, compare the primary two-feature model against simple concentration bands and perform an additional sensitivity check with a skew-reducing transform. Use the same filtered records across primary model fits. Report cases in which changing the clustering method has a practical effect, such as a day that changes from a high-PM10 profile to an unassigned observation. Where assignments are stable, a table of dates, locations and concentrations can help supervisors and air-quality staff check the output against their independent knowledge of events.
+\subsection{Policy Implications}
+If an observational study confirms that high-pollution conditions recur at particular times and sites, agencies could prioritise targeted monitoring, public alerts and source investigations. Nepal's clean-air assessment describes measures including vehicle inspection and road-dust mitigation \citep{bank}. Prioritising a specific emissions control requires independent source evidence, while estimating its effect requires an intervention evaluation. The simulation illustrates how those decisions could be informed after validation with field data.
+In practice, a policy recommendation should name the intended recipient, the observation that supports it and the decision that would follow. For example, recurring high concentrations during a narrow morning interval would support reviewing alert schedules and increasing measurement coverage at that interval. A recurring coarse-particle profile near a monitoring location could prioritise an investigation that pairs particulate readings with road conditions and nearby activity data. A measured decline after rainfall would support further analysis of dry-weather conditions. It would still leave open whether particular roads, sources or control measures drove the observed change.
+
+An appropriate first institutional use would be a reviewable summary of episode dates and uncertainty rather than automatic enforcement. Alerts affect exposure decisions, and inspections allocate staff time. Agencies should be able to check the original observations, quality flags and local meteorology before acting. A subsequent intervention study could compare monitored locations before and after a defined measure with an appropriate comparison area and account for season, weather and concurrent changes in emissions. This distinction allows a descriptive clustering study to support investigation while keeping causal claims within the evidence available.
+\subsection{Practical Reproducibility and Reporting}
+Reproducibility depends on preserving the observation keys and the settings that determine the fitted output. For a future implementation, record the input version, timestamp parsing rules, feature order, minimum-hour threshold, random seed, clustering parameters and software version together with the saved result. A repeat run should reproduce the same row count and partition up to a permutation of group labels. Any manually named pollution profiles should have their centroids and labelling criteria stored so that the displayed labels do not change solely because an implementation presents its groups in a different order.
+
+When presenting a monitored day's lookup to a non-technical reader, show the averaging interval and the number of valid paired hours alongside its profile and the two concentrations. An omitted date may reflect an interrupted instrument or inadequate coverage. A DBSCAN noise label may reflect a row with valid but unusual feature values. Those cases need distinct messages and should remain visible in the data-quality report. A simple demonstration can therefore show both a successful lookup after reloading the saved partition and a lookup for a date absent from the fitted sample.
+
+The comparison could be strengthened further by reporting group sizes for each method, repeating the daily profile analysis at several eligibility thresholds and adding a cross-method agreement statistic on common observations. Site-balanced sensitivity analyses would help reveal whether a long-running station dominates a pooled fit. If contrasting weather across groups, report sample counts and effect sizes with the units used in the source. These additions would make the results easier to reproduce and reduce the chance of confusing model structure with differences in data availability.
+\section{Conclusion}
+This pilot demonstrates reproducible daily clustering and separate hourly profiling for a Kathmandu Valley application. It quantifies differences between three algorithms under a controlled generator. The empirical study requires overlapping PM2.5 and PM10 records across multiple sites, documented quality flags and matched meteorology. The fixed seed, screening rule and model settings document the simulation used for the reported results.
+\begin{thebibliography}{00}
+\bibitem[Aryal et al.(2008)]{aryal} Aryal, R. K., Lee, B.-K., Karki, R., Gurung, A., Kandasamy, J., Pathak, B. K., Sharma, S., \& Giri, N. (2008). Seasonal PM10 dynamics in Kathmandu Valley. \emph{Atmospheric Environment, 42}, 8623--8633.
+\bibitem[Becker et al.(2021)]{becker} Becker, S., Sapkota, R. P., Pokharel, B., Adhikari, L., Pokhrel, R. P., Khanal, S., \& Giri, B. (2021). Particulate matter variability in Kathmandu based on in-situ measurements, remote sensing, and reanalysis data. \emph{Atmospheric Research, 258}, 105623.
+\bibitem[Davies and Bouldin(1979)]{db} Davies, D. L., \& Bouldin, D. W. (1979). A cluster separation measure. \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence, PAMI-1}(2), 224--227.
+\bibitem[Ester et al.(1996)]{ester} Ester, M., Kriegel, H.-P., Sander, J., \& Xu, X. (1996). A density-based algorithm for discovering clusters in large spatial databases with noise. In \emph{Proceedings of the Second International Conference on Knowledge Discovery and Data Mining} (pp. 226--231). AAAI Press.
+\bibitem[Lloyd(1982)]{lloyd} Lloyd, S. (1982). Least squares quantization in PCM. \emph{IEEE Transactions on Information Theory, 28}(2), 129--137.
+\bibitem[Panday and Prinn(2009)]{panday} Panday, A. K., \& Prinn, R. G. (2009). Diurnal cycle of air pollution in the Kathmandu Valley, Nepal: Observations. \emph{Journal of Geophysical Research: Atmospheres, 114}, D09305.
+\bibitem[Rousseeuw(1987)]{sil} Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. \emph{Journal of Computational and Applied Mathematics, 20}, 53--65.
+\bibitem[Su et al.(2020)]{su} Su, S.-H., Chang, C.-W., \& Chen, W.-T. (2020). The temporal evolution of PM2.5 pollution events in Taiwan: Clustering and the association with synoptic weather. \emph{Atmosphere, 11}(11), 1265.
+\bibitem[Telee et al.(2026)]{telee} Telee, L. B. S., Yadav, U. K., \& Kumar, A. (2026). Air quality and meteorological drivers in Kathmandu Valley, Nepal: A 2021--2023 observational study. \emph{Explora: Environment and Resource, 3}(3), 025490086.
+\bibitem[Ward(1963)]{ward} Ward, J. H., Jr. (1963). Hierarchical grouping to optimize an objective function. \emph{Journal of the American Statistical Association, 58}(301), 236--244.
+\bibitem[World Bank(2025)]{bank} World Bank. (2025). \emph{Towards clean air in Nepal: Benefits, pollution sources, and solutions}.
+\end{thebibliography}
+\end{document}
+
+

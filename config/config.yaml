@@ -1,0 +1,6 @@
+station_id: 2848864
+timezone: Asia/Kathmandu
+raw: data/raw
+manifest: data/metadata/sources.csv
+processed: data/processed
+features: data/features

@@ -1,6 +1,16 @@
 """Read-only verification of original file bytes."""
 import hashlib
+import pandas as pd
+
 from .load_data import RAW, inventory
+
+
+def check_hours(index):
+    if index.empty or str(index.tz) != "UTC" or index.hasnans:
+        raise ValueError("Expected nonempty UTC timestamps")
+    expected = pd.date_range(index.min().floor("h"), index.max(), freq="h")
+    if not index.equals(expected):
+        raise ValueError("Expected unique, continuous UTC hours in chronological order")
 
 def verify():
     rows = inventory()

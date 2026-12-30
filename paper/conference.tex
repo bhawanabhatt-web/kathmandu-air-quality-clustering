@@ -1,0 +1,245 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,booktabs,graphicx,url}
+\usepackage[authoryear,round]{natbib}
+
+\newcommand{\fine}{PM$_{2.5}$}
+\newcommand{\ten}{PM$_{10}$}
+\newcommand{\mass}{\ensuremath{\mu\mathrm{g}\,\mathrm{m}^{-3}}}
+\title{Comparative Unsupervised Machine Learning for Identifying Temporal \fine{} and \ten{} Pollution Patterns, Seasonal \fine{} Variations and Meteorological Associations at a Monitoring Site in Kathmandu Valley, Nepal}
+\author{\IEEEauthorblockN{Bhawana Kumari Bhatta}
+\IEEEauthorblockA{Softwarica College of IT and E-Commerce\\Kathmandu, Nepal}
+\and\IEEEauthorblockN{Shrawan Thakur}
+\IEEEauthorblockA{Supervisor\\Softwarica College of IT and E-Commerce\\Kathmandu, Nepal}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Two days with similar mean particulate concentrations can differ in when pollution accumulates and how long it persists. This study examines whether hourly observations at one Kathmandu Valley sensor can support a comparison of daily pollution profiles. A preliminary audit of OpenAQ station 2848864 identified 16,502 hourly \fine{} observations and 5,186 \ten{} observations. The \ten{} series ended in January 2025. Requiring at least five valid hours in each of four six-hour intervals retained 173 paired days. A separate annual window from July 2025 through June 2026 retained 331 \fine{} profiles. These samples support different questions about timing and seasonality. The proposed comparison uses K-Means to estimate representative profiles, Ward agglomerative clustering to examine nested groups and HDBSCAN to test whether dense groups persist when atypical days can remain unassigned. Weather and calendar variables are reserved for interpretation. A correlation of 0.996 between paired particulate channels motivates a same-day comparison using \fine{} alone. The findings reported here concern observation coverage and measurement constraints. Algorithm rankings and meteorological associations remain to be established.
+\end{abstract}
+\begin{IEEEkeywords}
+particulate matter, Kathmandu Valley, daily profiles, unsupervised learning, meteorological associations
+\end{IEEEkeywords}
+
+\section{Introduction}
+A daily mean answers a useful question about the overall concentration of particles in the air. It cannot distinguish a short morning increase from a concentration that remains elevated for most of the day. For a monitoring team deciding when to inspect an instrument or deploy a second sampler, this distinction matters. Two days with the same mean may call for measurements at different hours. Preserving the order of observations within each day provides a way to investigate that distinction.
+
+Kathmandu Valley provides a setting in which timing deserves particular attention. Field observations have documented changes in pollution over the course of the day in relation to valley circulation \citep{panday}. Seasonal differences in particulate concentrations have also been recorded at monitoring sites within the valley \citep{aryal}. Neither observation determines what a particular sensor should record on a particular date. Local conditions, the size fraction measured and the availability of observations all affect the pattern visible in an archive.
+
+This study considers fine particulate matter (\fine{}) and particles with a nominal aerodynamic diameter up to ten micrometres (\ten{}). The two fractions overlap. The fine fraction contributes to both mass estimates, and a single optical instrument supplies both channels in this study. A high correlation is therefore plausible. Whether the second channel contributes information about the timing of elevated concentrations is an empirical question. A comparison on identical dates can address that question without introducing differences in weather or seasonal coverage between the two samples.
+
+\subsection{Problem statement and aim}
+The source archive imposes two distinct constraints. First, the \ten{} series stops before a complete annual cycle has been observed. Including all subsequent \fine{} observations in a joint seasonal comparison would change the composition of the sample across seasons. Second, even during the interval with both channels, a day with many valid hours may lack observations during a period when concentrations usually change rapidly. An apparent difference between days could reflect the hours that the monitor missed.
+
+The aim is to characterise daily particulate pollution patterns at one Kathmandu Valley monitoring site, examine how their occurrence varies with season and meteorological conditions, and assess what the evidence can support in local monitoring decisions. The analysis separates the paired temporal question from the annual fine-particle question. The unit of comparison is a local calendar day represented by four ordered periods.
+
+\subsection{Research objectives}
+\begin{enumerate}
+\item Identify temporal patterns in paired \fine{} and \ten{} profiles and examine seasonal variation in \fine{} over a separate annual cycle.
+\item Compare K-Means, Ward agglomerative clustering and HDBSCAN in terms of separation, stability, coverage and interpretability.
+\item Examine meteorological associations with the identified profiles and formulate monitoring recommendations consistent with the spatial and temporal limits of the observations.
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Timing and seasonality in Kathmandu Valley}
+\citet{panday} examined the diurnal cycle of pollution in Kathmandu Valley using field observations. Their investigation of morning and evening behaviour motivates retaining information about both periods. A daily maximum by itself would lose the distinction between a day with a single peak and one with elevated concentrations during two separate periods. Four broad intervals offer a compromise between preserving the daily sequence and requiring an uninterrupted record at every hour. Hourly plots will still be needed to establish how much variation each interval conceals.
+
+\citet{aryal} examined seasonal \ten{} dynamics at multiple valley sites. Their spatial perspective is important when interpreting one monitor. Agreement between sites is a quantity to investigate with concurrent records. A concentration observed at one instrument cannot establish that nearby communities experienced the same conditions. The present study therefore limits its comparisons to dates at the same location. An extension to several sites would need to document how many days are shared and which seasons those common days represent.
+
+\citet{becker} compared particulate variability in Kathmandu using surface observations, remote sensing and reanalysis. These sources describe environmental conditions at different scales. A surface sensor records conditions at its placement, while a gridded atmospheric product represents a larger area. The distinction matters most when local wind or rainfall differs from the broader pattern. Here, separate weather products permit a check on whether a reported association depends on the selected source. Agreement would increase confidence in the direction of a descriptive association, although shared modelling assumptions can also produce agreement.
+
+\subsection{Clustering pollution before examining weather}
+\citet{su} grouped pollution events in Taiwan and investigated their relationship with synoptic weather. The transferable element is the separation of pollution pattern discovery from interpretation. The present study uses fixed local days because identifying continuous episodes would require decisions about onset and termination across long observation gaps. Fixed days also permit direct comparisons of the same hours. Their disadvantage is that an episode spanning midnight contributes to two rows.
+
+The distinction between clustering and interpretation affects what a result means. If an algorithm receives rainfall as an input, it may place wet days together simply because they share similar rainfall values. Reporting that this group has high rainfall would provide limited additional evidence. Here, the algorithms receive only particulate concentrations organised by time of day. The analysis will then compare the weather observed or estimated for the resulting groups. Season and date will likewise remain outside the distance calculation.
+
+\subsection{Contribution of this study}
+The specific comparison asks whether recurring within-day patterns survive three changes in the analysis. The first changes the clustering algorithm while retaining the same dates and measurements. The second removes the \ten{} channel while preserving the paired dates. The third removes the overall level of each daily profile to examine its relative timing. Each comparison addresses a different explanation for apparent groups. Similarity across algorithms could reflect a strong concentration gradient, whereas agreement after removing the daily level would provide more specific evidence of recurring temporal structure.
+
+\section{Observations and Study Design}
+\subsection{Monitoring site and source records}
+The public OpenAQ archive identifies location 2848864 as an AirGradient Open Air O-1PP sensor at approximately $27.68189^{\circ}$ N, $85.28708^{\circ}$ E \citep{openaq}. The location identifier and reported coordinates agree across the archived measurements and station metadata. The site name is retained in the original records. The analysis uses the identifier because the exact installation, inlet height and local surroundings have not been independently verified. The study makes no assumption that the site represents a roadside, residential or background monitoring environment.
+
+The preliminary inventory covered 736 compressed daily files. Each measurement row contains a timestamp, a parameter, a value, a unit and identifiers for the location and sensor. Rows for different parameters can share a timestamp. Counting these rows as independent hours would overstate the amount of evidence available. The audit therefore distinguished parameter records from unique reporting times. It also checked that the two particle channels used consistent units of \mass{}.
+
+The optical instrument estimates mass from particle scattering. Response can depend on particle size and composition. The instrument provider cautions that larger particles can be detected less reliably \citep{airgradient}. Consequently, a small difference between the two mass estimates is difficult to interpret as evidence about coarse particles. The study will preserve the original values and report instrument limitations alongside differences between the channels. No independent collocated reference series is available in the selected data.
+
+\subsection{Meteorological and geographical information}
+NASA POWER supplies gridded hourly temperature and relative humidity at two metres, wind speed and direction at ten metres, corrected precipitation, surface pressure and dew point \citep{power}. The collection also includes a satellite-derived CERES surface radiation product. Corrected precipitation serves as a rainfall proxy. Its hourly rate is expressed in millimetres per hour. The temperature and humidity channels supplied by the AirGradient instrument remain separate from their gridded counterparts.
+
+The POWER header reports a mean elevation of 776.63 metres for a meteorological region measuring $0.5^{\circ}$ by $0.625^{\circ}$. The ERA5 response obtained through Open-Meteo reports coordinates of $27.75^{\circ}$ N and $85.25^{\circ}$ E and an elevation of 1,325 metres \citep{era}. These values describe the supplied products. They do not establish the height or exposure of the particulate sensor. ERA5 temperature and humidity provide a secondary comparison, while boundary layer height offers a model estimate of the vertical extent of atmospheric mixing.
+
+OpenStreetMap data describe mapped roads and land use near the reported coordinates \citep{osm}. The map is a snapshot. A mapped road does not supply an hourly vehicle count, and its presence cannot explain differences between days at a fixed site. The map will support site description only. Historical traffic counts, industrial activity and population exposure are outside the available observation set.
+
+\subsection{Time alignment and quality assessment}
+The study uses Coordinated Universal Time (UTC) as the matching key and Nepal Time (UTC$+05{:}45$) for calendar interpretation. OpenAQ reports datetimes at the end of an observation period \citep{times}. For example, a record labelled 03:00 UTC has a local endpoint of 08:45. Rounding this label before matching can change which weather record is attached. The proposed analysis retains the original endpoint and uses its local hour to define the daily interval.
+
+Matching timestamps leaves some uncertainty about whether the products describe identical averaging periods. In particular, a precipitation accumulation and an atmospheric state variable may use different temporal conventions. The primary comparison will use the exact UTC label. A secondary check will compare the preceding weather hour. If the direction of an association changes under this small shift, the result will be reported as sensitive to alignment.
+
+The audit used location, parameter and UTC time to identify duplicates after confirming the sensor identifiers. Unavailable timestamps were counted explicitly. Provider missing codes such as $-999$ were treated as unavailable in statistical summaries. The notebook analysis will retain raw values alongside quality flags, examine negative concentrations and inspect records with \ten{} below \fine{}. A high value alone will trigger inspection of adjacent observations and instrument continuity. This prevents a genuine pollution episode from disappearing simply because it lies in the upper tail.
+
+\section{Comparative Methodology}
+Figure~\ref{fig:workflow} separates the preliminary audit from the planned experiments. Each branch defines its own population of days. Within a branch, all three methods receive the same rows in the same order.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.90\textwidth,height=0.48\textheight,keepaspectratio]{methodology diagram.png}
+\caption{Proposed workflow for comparing daily particulate pollution profiles. Each study period is analysed separately. Meteorological variables enter the interpretation after clustering.}
+\label{fig:workflow}
+\end{figure*}
+
+\subsection{Eligibility and daily profiles}
+The four intervals begin at 00:00, 06:00, 12:00 and 18:00 local time. The interval beginning at midnight contains endpoints with hour labels from zero to five. For day $d$, block $b$ and pollutant $p$, let $H_{db}$ denote the eligible timestamps in that block. The corresponding concentration is
+\begin{equation}
+ x_{dbp}=\frac{1}{|H_{db}|}\sum_{t\in H_{db}} c_{tp},
+ \qquad |H_{db}|\geq 5 .
+\end{equation}
+Here $c_{tp}$ is the reported hourly concentration. A day qualifies only if every block satisfies the coverage rule. The paired analysis requires both particle channels at the same timestamps. It also retains the preliminary audit's requirement for the five core POWER variables to be available. This condition removed no additional paired hours in the snapshot. The annual analysis requires only valid \fine{} measurements for profile construction.
+
+Each paired day produces eight values, with four periods for each pollutant. Each annual day produces four values. A day with eighteen valid hours can provide a useful daily mean but still lack an entire six-hour period. The block rule protects against this possibility. Requiring all six hours in each period in a secondary analysis will indicate how sensitive the results are to the remaining gaps. The number of lost days will be reported by season because stricter requirements can alter the sample.
+
+The annual window runs from 1 July 2025 to 30 June 2026. Winter comprises December through February, pre-monsoon March through May, monsoon June through September and post-monsoon October through November. These are fixed calendar categories. They do not specify the observed onset of rainfall. The monsoon category combines July to September 2025 with June 2026. This detail limits interpretation of the group as one continuous monsoon event.
+
+\subsection{Transformation and feature checks}
+Concentrations can have a long upper tail. As squared distances give extreme values substantial influence, the planned analysis uses
+\begin{equation}
+ y_{ij}=\log(1+x_{ij}/c_0),\qquad
+ z_{ij}=(y_{ij}-\bar y_j)/s_j ,
+\end{equation}
+where $i$ denotes a day, $j$ a pollutant and period combination, and $c_0=1\,\mass$. The mean $\bar y_j$ and population standard deviation $s_j$ are calculated separately for each feature within each study sample. A constant column will be documented and omitted. All algorithms will use the same transformed matrix within each comparison. Parameters will be estimated again within each stability subsample.
+
+Standardisation gives the periods comparable influence but leaves correlated features correlated. The first sensitivity analysis will remove the four \ten{} columns from the paired sample without changing dates. The second will subtract each day's average log concentration separately within each pollutant channel before scaling the time contrasts. This removes the overall log level and retains relative differences across periods. A partition that disappears after centring would suggest that overall pollution intensity explains much of the initial separation.
+
+A further check will use untransformed concentrations with robust scaling by the median and interquartile range. The comparison will focus on whether the days identified as persistently elevated remain together. Any feature with zero interquartile range will be reported before applying this alternative. The checks address different concerns about redundancy, magnitude and the influence of unusually high readings.
+
+\subsection{Why these three clustering algorithms?}
+\subsubsection{K-Means}
+K-Means alternates between assigning days to the nearest centre and updating each centre to the mean of its assigned profiles \citep{lloyd}. For groups $C_k$ and centres $\boldsymbol{\mu}_k$, its objective is
+\begin{equation}
+ J=\sum_{k=1}^{K}\sum_{i\in C_k}
+ \|\mathbf z_i-\boldsymbol{\mu}_k\|_2^2 .
+\end{equation}
+It provides a practical baseline because each centre has an identifiable position for every period of the day. Comparing the morning and evening coordinates gives a direct description of how two groups differ. The algorithm also forces every day into a group, including unusual days far from any centre. It can divide a smooth concentration gradient into apparently distinct bands. The analysis will therefore plot individual profiles around each centre and examine the overlap in their original units.
+
+The planned search covers $K=2$ through $6$ with 30 initialisations per fit and a recorded random seed of 42. Multiple starts reduce dependence on a poor initial placement. The small range keeps the number of profiles interpretable in relation to the 173 paired days. The analysis will report the size of each group, since even a small value of $K$ can isolate a handful of extreme days.
+
+\subsubsection{Ward agglomerative clustering}
+Ward's method begins with one cluster per day and merges the pair producing the smallest increase in within-group variation \citep{ward}. For two candidate groups $A$ and $B$, the increase is
+\begin{equation}
+ \Delta(A,B)=\frac{|A||B|}{|A|+|B|}
+ \|\bar{\mathbf z}_A-\bar{\mathbf z}_B\|_2^2 .
+\end{equation}
+A hierarchy is useful when broad concentration groups may contain smaller groups with different timing. For example, an elevated group could divide into days with different morning and evening behaviour. The dendrogram will show where such a split occurs and how many days it affects. The proposed cuts at two through six groups allow direct comparison with K-Means at equal group counts.
+
+Ward and K-Means share a preference for compact groups under Euclidean distance. Their agreement is consequently limited evidence for the existence of natural classes. Their useful difference is how they arrive at a partition. Ward cannot reverse an early merge, whereas K-Means can reassign days during later iterations. Comparing individual disagreements can reveal profiles positioned between otherwise interpretable groups.
+
+\subsubsection{HDBSCAN}
+Hierarchical density-based spatial clustering of applications with noise (HDBSCAN) examines connected groups over a range of neighbourhood distances \citep{campello}. Its mutual reachability distance uses the larger of the direct distance and the two local core distances,
+\begin{equation}
+ d_m(i,j)=\max\{r_m(i),r_m(j),d(i,j)\},
+\end{equation}
+where $r_m$ describes the distance needed to include the specified local sample count. Sparse links therefore become less attractive when constructing the hierarchy. Stable groups can be selected while some days remain unassigned.
+
+This property addresses an important weakness of forcing a label on every profile. A rare day could represent a genuine episode, a sensor problem or simply the tail of a continuous distribution. Leaving it unassigned creates a list for review. HDBSCAN was selected over conventional DBSCAN because the latter uses a common neighbourhood radius \citep{ester}. A single radius could join dense low-concentration days while fragmenting a more dispersed set of elevated days. HDBSCAN still depends on neighbourhood and size choices and may return no useful partition.
+
+The proposed scikit-learn implementation will use Euclidean distance, excess-of-mass cluster selection, minimum cluster sizes of 5, 10 and 15 days, and minimum sample counts of 3, 5 and 10. These are candidate settings. No assumed number of pollution regimes determines the search. A solution with one cluster or only noise will be retained in the experiment log as a substantive outcome.
+
+\subsection{Fair comparison and stability}
+The silhouette coefficient compares the average distance $a_i$ to other members of a day's own group with the smallest average distance $b_i$ to another group \citep{sil}. For a non-singleton group the coefficient is
+\begin{equation}
+ s_i=\frac{b_i-a_i}{\max(a_i,b_i)} .
+\end{equation}
+Higher mean values indicate stronger separation under the chosen distance. The Davies--Bouldin index averages the worst ratio of combined within-group spread to centre separation for each group \citep{db}. Lower values are preferable. The Calinski--Harabasz index compares between-group and within-group dispersion after adjustment for group count \citep{ch}. Larger values suggest more distinct groups under this criterion.
+
+These indices reward certain geometries. In particular, measures based on centre separation may favour compact partitions. A method that leaves difficult cases unassigned can also appear to perform better simply because its evaluation sample is easier. For each density-based solution, the analysis will report the fraction assigned, the number of groups and the distribution of unassigned dates by season. Scores for the other methods will be recomputed using their existing labels on the same assigned dates. Full-sample scores for methods that assign all dates will be shown separately. Scores are undefined when fewer than two groups remain or when every retained day forms its own group.
+
+Stability will be assessed by dividing the calendar into consecutive seven-day blocks and repeatedly selecting 80\% of blocks without replacement. Calendar gaps will be retained when defining these blocks. Each of 100 proposed repetitions will refit the transformation and clustering procedure. The adjusted Rand index will compare the refitted partition with the original labels restricted to common dates \citep{ari}. For HDBSCAN the comparison will additionally report the fraction of dates switching between assigned and unassigned status. Weeks with no eligible days contribute no profiles. Repeating the exercise with fortnightly blocks will indicate whether conclusions depend on block length.
+
+The preferred interpretation should persist under plausible changes in sampling and transformation. A negligible improvement in an internal index will carry little weight if it requires a large loss of coverage. If all solutions are unstable, the appropriate summary may be a continuous distribution of daily levels and peak times. The study allows for that outcome.
+
+\section{Preliminary Results from the Coverage Audit}
+\subsection{Availability of paired and annual observations}
+The archived audit recorded 87,696 parameter rows and 16,502 distinct reporting hours between 16 May 2024 at 08:45 and 19 October 2026 at 08:45 Nepal Time. The complete span contains 21,265 hourly labels. No duplicate timestamp and parameter combinations were detected. The longest gap in \fine{} lasted 1,924 hours. In the full archive, 22.40\% of hourly labels lacked \fine{} and 75.61\% lacked \ten{}. The latter percentage includes the extended period after the final \ten{} record.
+
+The final \ten{} observation occurred on 14 January 2025 at 04:45 local time. Between the first and last paired readings, 5,186 of 5,829 possible hours contained both values. One observation on 24 July 2024 at 17:45 reported \ten{} of 135.48 and \fine{} of 139.74\,\mass. The preliminary audit flagged this reversal and omitted the hour from paired summaries. This left 5,185 eligible hours. Restoring that hour in a sensitivity check will help distinguish the effect of the ordering rule from other exclusions.
+
+\begin{table}[!t]
+\centering
+\caption{Preliminary coverage by local calendar season. The two sets of columns describe different dates.}
+\label{tab:coverage}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Paired channels}&\multicolumn{2}{c}{Annual \fine{}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Season & Hours & Days & Hours & Days\\
+\midrule
+Winter &967&33&2,140&86\\
+Pre-monsoon &323&11&2,129&85\\
+Monsoon &2,717&90&2,810&109\\
+Post-monsoon &1,178&39&1,383&51\\
+\midrule
+Total &5,185&173&8,462&331\\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{.96\columnwidth}\footnotesize
+Hours count eligible readings before the daily completeness rule. Days count profiles with at least five hours per block. Paired dates span May 2024 to January 2025. Annual dates span July 2025 to June 2026.
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:coverage} identifies the main imbalance. More than half of the paired days fall in the monsoon category. All eleven pre-monsoon profiles come from late May. A single additional day assigned to a particular cluster would change its estimated pre-monsoon frequency by approximately nine percentage points. Seasonal percentages from this small group require their underlying counts. The paired sample can describe the dates observed, but a general comparison of winter and pre-monsoon \ten{} would extend beyond those dates.
+
+The annual \fine{} window contains 8,462 of 8,760 possible hourly observations, or 96.60\%. Of the 365 calendar days, 331 met the four-block requirement. The remaining 34 days may have different pollution conditions. Comparing the available hours on excluded dates with the corresponding hours on retained dates will provide a partial check on selection bias. There are no measurements for entirely missing periods with which to resolve that uncertainty.
+
+\subsection{Channel agreement and weather coverage}
+The Pearson correlation between the paired particle channels was 0.9962 after the flagged reversal was excluded. Correlation describes co-variation and does not measure agreement with a reference monitor. It also gives limited information about differences at a particular time of day. Examining the distribution of paired differences within each block will help assess whether the second channel contributes consistent additional structure.
+
+All five core POWER fields were available across the hourly study grid. Surface radiation lacked 436 values. ERA5 boundary layer height first became available on 1 July 2024 UTC in the downloaded response. The ERA5 request ended on 30 June 2026 UTC. These limits must be distinguished from outages in the air-quality sensor. Analyses involving boundary layer height will use only overlapping observations and will report the resulting loss of dates.
+
+On the 5,185 paired hours, sensor relative humidity averaged 30.79 percentage points below POWER relative humidity. This discrepancy is large enough to affect the interpretation of humidity contrasts. It does not identify which measurement best represents ambient conditions at the inlet. The analysis will compare products on common timestamps and examine whether disagreement varies systematically with local hour. Applying one constant correction would assume a uniform discrepancy that has yet to be established.
+
+\section{Interpretation and Practical Implications}
+\subsection{Evaluating temporal and meteorological patterns}
+For each fitted group, the analysis will plot the median and interquartile range of observed concentrations for each six-hour period. Hourly curves will use the original observations on those dates. The number of contributing days will accompany each point. A group with a high morning average could reflect consistently elevated mornings or a few exceptionally high hours. Individual daily traces and the distribution of peak hours can distinguish these possibilities.
+
+Seasonal comparisons will use the number of qualifying days within each season as the denominator. For HDBSCAN, unassigned days will be shown explicitly. A second table conditional on assigned days will quantify the effect of excluding them. Comparisons between the annual and paired experiments will remain descriptive because both the pollutant inputs and calendar periods change. Only the paired sensitivity experiment isolates the effect of removing the second channel.
+
+Meteorological summaries will compare temperature, relative humidity, precipitation and wind speed within the same season and time block. The analysis will distinguish the proportion of hours with recorded precipitation from its intensity during wet hours. For wind speed $v$ and direction $\theta$ measured clockwise from north in radians, the eastward and northward components are $-v\sin\theta$ and $-v\cos\theta$. Averaging these components avoids treating directions near zero and 360 degrees as opposites. Direction estimates during very weak winds will receive separate scrutiny.
+
+One planned comparison asks whether days with elevated morning concentrations also have lower morning mixing heights than other days in the same season. The analysis will report the median difference and its uncertainty using calendar blocks. If a group appears almost exclusively in one season, the within-season contrast may be poorly supported. In that case the report will identify the shortage of comparable days. Apparent relationships with weather may also reflect seasonal activity or regional transport that the current data cannot separate.
+
+\subsection{Implications for monitoring decisions}
+The coverage audit already identifies a practical priority. Monitoring staff could check individual pollutant channels for prolonged silence even when the device continues reporting other measurements. A station-level uptime indicator based on any available reading would have missed the sustained loss of \ten{}. Reporting coverage separately for each pollutant and each time block would make this failure visible.
+
+A second priority is to compare the optical sensor with a collocated reference instrument across dry and humid conditions. Such a comparison could establish whether agreement changes when larger particles are present and whether the relative humidity discrepancy persists under controlled placement. Until then, a high paired correlation provides insufficient evidence for estimating missing coarse-particle concentrations or assigning them to dust sources.
+
+Any recommendations about hours of intervention depend on future model results. A reproducible morning pattern could justify additional sampling during those hours and at comparable locations. A pattern confined to a few dates would instead warrant examination of the underlying observations. Traffic restrictions, industrial controls and population exposure estimates would require additional evidence about emissions, activity and the spatial distribution of pollution.
+
+\subsection{Reproducibility and limits of inference}
+The source register records download addresses, file sizes and SHA-256 hashes. The original archives remain separate from analytical outputs. The numerical summaries in this paper come from the preliminary audit of that snapshot. The notebook implementation will reconcile each count with the archive before model fitting. It will record the dates retained at each step, transformation parameters, software versions, random seeds and the settings of unsuccessful as well as successful fits.
+
+A single annual cycle cannot quantify year-to-year variation. The seasonal labels may capture unusual conditions specific to the observed year. Likewise, the presence of several consecutive elevated days can increase the apparent size of a group without representing many independent events. Reporting the number of separate calendar weeks represented in each group will help identify this problem. Replication in a later year and at independently characterised sites would provide a stronger test of transferability.
+
+\section{Conclusion}
+The sensor archive supports two distinct analyses. The preliminary audit identified 173 days suitable for paired temporal profiles and 331 days suitable for a separate annual \fine{} comparison. Limited pre-monsoon and winter coverage constrains the interpretation of \ten{}. The proposed comparison will test whether the groups persist across clustering methods, whether \ten{} adds information on common dates and whether differences remain after accounting for overall concentration. The immediate monitoring priorities are channel-specific completeness checks and independent assessment of measurement agreement. The preferred algorithm, timing of recurring peaks and strength of weather associations remain open empirical questions.
+
+\begin{thebibliography}{20}
+\bibitem[Aryal et al.(2008)]{aryal} Aryal, R. K., Lee, B.-K., Karki, R., Gurung, A., Kandasamy, J., Pathak, B. K., Sharma, S., \& Giri, N. (2008). Seasonal PM10 dynamics in Kathmandu Valley. \emph{Atmospheric Environment, 42}, 8623--8633.
+\bibitem[Becker et al.(2021)]{becker} Becker, S., Sapkota, R. P., Pokharel, B., Adhikari, L., Pokhrel, R. P., Khanal, S., \& Giri, B. (2021). Particulate matter variability in Kathmandu based on in-situ measurements, remote sensing, and reanalysis data. \emph{Atmospheric Research, 258}, 105623.
+\bibitem[Davies and Bouldin(1979)]{db} Davies, D. L., \& Bouldin, D. W. (1979). A cluster separation measure. \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence, PAMI-1}(2), 224--227.
+\bibitem[Ester et al.(1996)]{ester} Ester, M., Kriegel, H.-P., Sander, J., \& Xu, X. (1996). A density-based algorithm for discovering clusters in large spatial databases with noise. In \emph{Proceedings of the Second International Conference on Knowledge Discovery and Data Mining} (pp. 226--231). AAAI Press.
+\bibitem[Lloyd(1982)]{lloyd} Lloyd, S. (1982). Least squares quantization in PCM. \emph{IEEE Transactions on Information Theory, 28}(2), 129--137.
+\bibitem[Panday and Prinn(2009)]{panday} Panday, A. K., \& Prinn, R. G. (2009). Diurnal cycle of air pollution in the Kathmandu Valley, Nepal: Observations. \emph{Journal of Geophysical Research: Atmospheres, 114}, D09305.
+\bibitem[Rousseeuw(1987)]{sil} Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. \emph{Journal of Computational and Applied Mathematics, 20}, 53--65.
+\bibitem[Su et al.(2020)]{su} Su, S.-H., Chang, C.-W., \& Chen, W.-T. (2020). The temporal evolution of PM2.5 pollution events in Taiwan: Clustering and the association with synoptic weather. \emph{Atmosphere, 11}(11), 1265.
+\bibitem[Ward(1963)]{ward} Ward, J. H., Jr. (1963). Hierarchical grouping to optimize an objective function. \emph{Journal of the American Statistical Association, 58}(301), 236--244.
+\bibitem[Campello et al.(2013)]{campello} Campello, R. J. G. B., Moulavi, D., \& Sander, J. (2013). Density-based clustering based on hierarchical density estimates. \emph{PAKDD}, LNCS 7819, 160--172. doi:10.1007/978-3-642-37456-2\_14.
+\bibitem[Calinski and Harabasz(1974)]{ch} Cali\'nski, T., \& Harabasz, J. (1974). A dendrite method for cluster analysis. \emph{Communications in Statistics, 3}, 1--27.
+\bibitem[Hubert and Arabie(1985)]{ari} Hubert, L., \& Arabie, P. (1985). Comparing partitions. \emph{Journal of Classification, 2}, 193--218.
+\bibitem[AirGradient via OpenAQ(2026)]{openaq} AirGradient via OpenAQ. Station 2848864, archive snapshot through October 2026. CC BY 4.0. \url{https://explore.openaq.org/locations/2848864}
+\bibitem[AirGradient(n.d.)]{airgradient} AirGradient. Dashboard measurements and interpretation. \url{https://www.airgradient.com/documentation/kb/airgradient-dashboard-measurement-and-interpretation}
+\bibitem[NASA POWER(n.d.)]{power} NASA Langley Research Center POWER Project. Hourly meteorology and solar radiation. NASA Earth Science/Applied Science Program. \url{https://power.larc.nasa.gov/}
+\bibitem[Open-Meteo(n.d.)]{era} Open-Meteo. Historical Weather API, ECMWF ERA5. Contains modified Copernicus Climate Change Service information. \url{https://open-meteo.com/en/docs/historical-weather-api}
+\bibitem[OpenStreetMap contributors(n.d.)]{osm} OpenStreetMap contributors. Kathmandu Valley map extract, ODbL 1.0. \url{https://www.openstreetmap.org/copyright}
+\bibitem[OpenAQ(n.d.)]{times} OpenAQ. Dates, times and timezones. \url{https://docs.openaq.org/using-the-api/dates-datetimes}
+\end{thebibliography}
+\end{document}
